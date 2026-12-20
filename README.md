@@ -35,7 +35,3 @@ The build outputs `1.7/Assemblies/WhoCanWearThat.dll`. If RimWorld or Harmony ar
 ```bash
 dotnet build Source/WhoCanWearThat/WhoCanWearThat.csproj -c Release -p:RimWorldDir="path/to/RimWorld" -p:HarmonyModDir="path/to/Harmony"
 ```
-
-## License
-
-A `LICENSE` file will be added on GitHub.
