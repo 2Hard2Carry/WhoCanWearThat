@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Who Can Wear That?</name>
+  <author>2Hard2Carry</author>
+  <packageId>2Hard2Carry.WhoCanWearThat</packageId>
+  <modVersion>1.0.0</modVersion>
+  <url>https://github.com/2Hard2Carry/WhoCanWearThat</url>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>brrainz.harmony</packageId>
+      <displayName>Harmony</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl>
+      <downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>erdelf.HumanoidAlienRaces</li>
+    <li>Ludeon.RimWorld.Biotech</li>
+  </loadAfter>
+  <description>Who Can Wear That? is a lightweight, zero-overhead Quality-of-Life mod that makes it effortless to check apparel and weapon compatibility across Vanilla, Biotech, and Humanoid Alien Races (HAR) modlists.
+
+Features:
+- InfoCard Compatibility Stats: Every piece of apparel, weapon, and matching crafting recipe shows a "Wearable by" / "Equippable by" stat entry with clickable race hyperlinks, life stage restrictions (Baby / Child / Adult), gender restrictions, and craftability.
+- Race &amp; Pawn Catalog Buttons: Open any pawn or humanoid race InfoCard to jump straight into a searchable, filterable, virtualized "Compatible Apparel" or "Compatible Weapons" catalog.
+- Smart Filtering: Isolate race-exclusive gear, items from the same mod, craftable items, developmental stages, gender restrictions, apparel layers, weapon types (ranged/melee), and source mods.
+- HAR as a Soft Dependency: Dynamically detects Humanoid Alien Races at runtime via reflection. Works seamlessly with or without HAR installed.
+- Zero Background Overhead: No ticks, no MapComponents, no GameComponents, no workbench UI patches. Everything computes lazily only when you open an InfoCard or catalog.
+- 100% Save-Safe: Stores no data in saves. Safe to add or remove at any time.</description>
+</ModMetaData>

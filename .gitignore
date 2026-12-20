@@ -1,0 +1,28 @@
+# Build artifacts
+Source/**/bin/
+Source/**/obj/
+
+# IDE & editor files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Debug symbols & unwanted assemblies
+1.7/Assemblies/*.pdb
+1.7/Assemblies/*.deps.json
+1.7/Assemblies/0Harmony.dll
+1.7/Assemblies/Assembly-CSharp.dll
+1.7/Assemblies/UnityEngine*.dll
+1.7/Assemblies/System.*.dll
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+*.log
