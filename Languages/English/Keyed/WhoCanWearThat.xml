@@ -72,6 +72,14 @@
   <WCWT_Badge_Exclusive>Exclusive</WCWT_Badge_Exclusive>
   <WCWT_Badge_SameMod>Same Mod</WCWT_Badge_SameMod>
   <WCWT_Badge_Craftable>Craftable</WCWT_Badge_Craftable>
+  <WCWT_Badge_Male>Male</WCWT_Badge_Male>
+  <WCWT_Badge_Female>Female</WCWT_Badge_Female>
+  <WCWT_Badge_MaleTip>Restricted to male pawns.</WCWT_Badge_MaleTip>
+  <WCWT_Badge_FemaleTip>Restricted to female pawns.</WCWT_Badge_FemaleTip>
+  <WCWT_Badge_ExclusiveTip>Race-restricted: Humans cannot use this item.</WCWT_Badge_ExclusiveTip>
+  <WCWT_Badge_ExclusiveHumanTip>Exclusive to Humans: no other humanoid race can use this item.</WCWT_Badge_ExclusiveHumanTip>
+  <WCWT_Badge_SameModTip>Added by the same mod as {0}.</WCWT_Badge_SameModTip>
+  <WCWT_Badge_CraftableTip>Can be crafted via a recipe or workbench.</WCWT_Badge_CraftableTip>
   <WCWT_Status_Showing>Showing {0} / {1}</WCWT_Status_Showing>
   <WCWT_Status_HarOn>HAR Active</WCWT_Status_HarOn>
   <WCWT_Status_HarOff>Vanilla / No HAR</WCWT_Status_HarOff>

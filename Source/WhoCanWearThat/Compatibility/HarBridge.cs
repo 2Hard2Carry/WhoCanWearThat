@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using RimWorld;
 using Verse;
 using WhoCanWearThat.Core;
 
@@ -42,7 +43,7 @@ namespace WhoCanWearThat.Compatibility
 
         public static bool IsHarRace(ThingDef raceDef)
         {
-            if (raceDef == null)
+            if (raceDef == null || raceDef == ThingDefOf.Human || raceDef.modContentPack?.IsCoreMod == true)
                 return false;
 
             EnsureInitialized();

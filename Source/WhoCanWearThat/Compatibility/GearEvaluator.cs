@@ -126,12 +126,20 @@ namespace WhoCanWearThat.Compatibility
             return Gender.None;
         }
 
+        public static bool SupportsSameModFilter(ThingDef race)
+        {
+            return race != null
+                && race != ThingDefOf.Human
+                && race.modContentPack != null
+                && !race.modContentPack.IsCoreMod;
+        }
+
         public static bool IsSameMod(ThingDef item, ThingDef race)
         {
-            return item != null
-                && race != null
-                && item.modContentPack != null
-                && race.modContentPack != null
+            if (item == null || !SupportsSameModFilter(race))
+                return false;
+
+            return item.modContentPack != null
                 && item.modContentPack == race.modContentPack;
         }
 

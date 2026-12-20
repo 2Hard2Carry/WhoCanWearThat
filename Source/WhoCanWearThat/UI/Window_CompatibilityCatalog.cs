@@ -187,6 +187,9 @@ namespace WhoCanWearThat.UI
 
         private void EnsureCatalogLoaded()
         {
+            if (!GearEvaluator.SupportsSameModFilter(selectedRace))
+                filterSameMod = false;
+
             if (catalogEntry == null || catalogEntry.Race != selectedRace)
             {
                 catalogEntry = CompatibilityCache.GetOrBuildRaceCatalog(selectedRace);
@@ -280,6 +283,7 @@ namespace WhoCanWearThat.UI
             Text.Anchor = TextAnchor.MiddleCenter;
             Widgets.DrawBox(harRect, 1);
             Widgets.Label(harRect, harText);
+            TooltipHandler.TipRegion(harRect, (harActive ? "WCWT_Report_HarActive" : "WCWT_Report_HarInactive").Translate().ToString());
             rightX = harRect.x - 8f;
 
             if (!string.IsNullOrEmpty(sourcePawnLabel))
@@ -341,15 +345,18 @@ namespace WhoCanWearThat.UI
             }
             x += exclusiveW + FilterGap;
 
-            float sameModW = 86f;
-            Rect sameModRect = new Rect(x, rect.y, sameModW, h);
-            TooltipHandler.TipRegion(sameModRect, "WCWT_Filter_SameModTip".Translate().ToString());
-            if (DrawToggleButton(sameModRect, "WCWT_Filter_SameMod".Translate().ToString(), filterSameMod))
+            if (GearEvaluator.SupportsSameModFilter(selectedRace))
             {
-                filterSameMod = !filterSameMod;
-                MarkDirty();
+                float sameModW = 86f;
+                Rect sameModRect = new Rect(x, rect.y, sameModW, h);
+                TooltipHandler.TipRegion(sameModRect, "WCWT_Filter_SameModTip".Translate().ToString());
+                if (DrawToggleButton(sameModRect, "WCWT_Filter_SameMod".Translate().ToString(), filterSameMod))
+                {
+                    filterSameMod = !filterSameMod;
+                    MarkDirty();
+                }
+                x += sameModW + FilterGap;
             }
-            x += sameModW + FilterGap;
 
             float craftableW = 84f;
             Rect craftableRect = new Rect(x, rect.y, craftableW, h);
@@ -505,15 +512,35 @@ namespace WhoCanWearThat.UI
             float badgeAreaMax = right;
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleCenter;
+            bool hoveredBadge = false;
 
             if (record.IsRaceRestricted)
-                DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_Exclusive".Translate().ToString(), BadgeExclusiveColor);
-            if (record.IsSameMod)
-                DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_SameMod".Translate().ToString(), BadgeSameModColor);
+            {
+                string exclusiveTip = (selectedRace == ThingDefOf.Human
+                    ? "WCWT_Badge_ExclusiveHumanTip"
+                    : "WCWT_Badge_ExclusiveTip").Translate().ToString();
+                if (DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_Exclusive".Translate().ToString(), BadgeExclusiveColor, exclusiveTip))
+                    hoveredBadge = true;
+            }
+            if (record.IsSameMod && GearEvaluator.SupportsSameModFilter(selectedRace))
+            {
+                string sameModTip = "WCWT_Badge_SameModTip".Translate(selectedRace.LabelCap).ToString();
+                if (DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_SameMod".Translate().ToString(), BadgeSameModColor, sameModTip))
+                    hoveredBadge = true;
+            }
             if (record.IsCraftable)
-                DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_Craftable".Translate().ToString(), BadgeCraftableColor);
+            {
+                if (DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_Craftable".Translate().ToString(), BadgeCraftableColor, "WCWT_Badge_CraftableTip".Translate().ToString()))
+                    hoveredBadge = true;
+            }
             if (record.IsApparel && record.RequiredGender != Gender.None)
-                DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, record.RequiredGender == Gender.Male ? "M" : "F", BadgeMetaColor);
+            {
+                bool isMale = record.RequiredGender == Gender.Male;
+                string genderLabel = (isMale ? "WCWT_Badge_Male" : "WCWT_Badge_Female").Translate().ToString();
+                string genderTip = (isMale ? "WCWT_Badge_MaleTip" : "WCWT_Badge_FemaleTip").Translate().ToString();
+                if (DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, genderLabel, BadgeMetaColor, genderTip))
+                    hoveredBadge = true;
+            }
 
             // Detail text
             Text.Font = GameFont.Tiny;
@@ -534,7 +561,7 @@ namespace WhoCanWearThat.UI
             Widgets.Label(valueRect, record.MarketValue.ToStringMoney());
 
             // Row tooltip
-            if (Mouse.IsOver(rowRect))
+            if (!hoveredBadge && !Mouse.IsOver(infoRect) && Mouse.IsOver(rowRect))
             {
                 TooltipHandler.TipRegion(rowRect, BuildRowTooltip(record));
             }
@@ -545,12 +572,12 @@ namespace WhoCanWearThat.UI
             }
         }
 
-        private static void DrawBadge(ref float x, float maxX, float rowY, float rowH, string text, Color color)
+        private static bool DrawBadge(ref float x, float maxX, float rowY, float rowH, string text, Color color, string tooltip)
         {
             Vector2 sz = Text.CalcSize(text);
             float w = sz.x + 10f;
             if (x + w > maxX)
-                return;
+                return false;
 
             Rect r = new Rect(x, rowY + (rowH - 18f) * 0.5f, w, 18f);
             Color bg = new Color(color.r * 0.25f, color.g * 0.25f, color.b * 0.25f, 0.85f);
@@ -561,6 +588,14 @@ namespace WhoCanWearThat.UI
             Widgets.Label(r, text);
             GUI.color = Color.white;
             x += w + 4f;
+
+            if (!string.IsNullOrEmpty(tooltip) && Mouse.IsOver(r))
+            {
+                TooltipHandler.TipRegion(r, tooltip);
+                return true;
+            }
+
+            return false;
         }
 
         private string BuildRowTooltip(CatalogItemRecord record)
@@ -675,7 +710,7 @@ namespace WhoCanWearThat.UI
 
                 if (filterRaceExclusive && !rec.IsRaceRestricted)
                     continue;
-                if (filterSameMod && !rec.IsSameMod)
+                if (filterSameMod && GearEvaluator.SupportsSameModFilter(selectedRace) && !rec.IsSameMod)
                     continue;
                 if (filterCraftable && !rec.IsCraftable)
                     continue;
@@ -769,6 +804,8 @@ namespace WhoCanWearThat.UI
                     if (selectedRace != race)
                     {
                         selectedRace = race;
+                        if (!GearEvaluator.SupportsSameModFilter(race))
+                            filterSameMod = false;
                         catalogEntry = null;
                         facetsDirty = true;
                         filtersDirty = true;
