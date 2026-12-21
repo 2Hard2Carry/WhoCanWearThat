@@ -43,6 +43,7 @@ namespace WhoCanWearThat.UI
             All = 0,
             Ranged = 1,
             Melee = 2,
+            Unique = 3,
         }
 
         private sealed class ModFacet
@@ -65,6 +66,7 @@ namespace WhoCanWearThat.UI
         private static readonly Color HarActiveColor = new Color(0.45f, 0.88f, 0.55f);
         private static readonly Color HarInactiveColor = new Color(0.75f, 0.78f, 0.82f);
         private static readonly Color BadgeExclusiveColor = new Color(0.95f, 0.72f, 0.28f);
+        private static readonly Color BadgeUniqueColor = new Color(0.86f, 0.64f, 1.00f);
         private static readonly Color BadgeSameModColor = new Color(0.45f, 0.82f, 1.00f);
         private static readonly Color BadgeCraftableColor = new Color(0.55f, 0.88f, 0.55f);
         private static readonly Color BadgeMetaColor = new Color(0.84f, 0.72f, 0.95f);
@@ -208,19 +210,25 @@ namespace WhoCanWearThat.UI
             DrawThingIconSafe(iconRect, selectedRace);
             x += 34f;
 
-            string title = "WCWT_Window_Title".Translate(selectedRace.LabelCap).ToString();
+            string raceDisplayName = CompatibilityCache.GetDisplayName(selectedRace, includeHarTag: true);
+            string raceBtnLabel = raceDisplayName + " ▼";
+
+            Text.Font = GameFont.Small;
+            float maxRaceBtnWidth = Mathf.Min(380f, rect.width * 0.45f);
+            float raceBtnWidth = Mathf.Clamp(Text.CalcSize(raceBtnLabel).x + 24f, 220f, Mathf.Max(220f, maxRaceBtnWidth));
+
+            string title = "WCWT_Window_Title".Translate(CompatibilityCache.GetDisplayName(selectedRace, includeHarTag: false)).ToString();
             Text.Font = GameFont.Medium;
             Text.Anchor = TextAnchor.MiddleLeft;
             GUI.color = Color.white;
 
-            float raceBtnWidth = 220f;
             float titleWidth = Mathf.Max(120f, rect.xMax - x - raceBtnWidth - 16f);
             Widgets.Label(new Rect(x, rect.y, titleWidth, rect.height), title);
 
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleCenter;
             Rect raceBtnRect = new Rect(rect.xMax - raceBtnWidth - 8f, rect.y + 4f, raceBtnWidth, rect.height - 8f);
-            string raceBtnLabel = selectedRace.LabelCap.ToString() + " ▼";
+            TooltipHandler.TipRegion(raceBtnRect, raceDisplayName);
             if (Widgets.ButtonText(raceBtnRect, raceBtnLabel))
             {
                 OpenRaceSelectorMenu();
@@ -522,9 +530,14 @@ namespace WhoCanWearThat.UI
                 if (DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_Exclusive".Translate().ToString(), BadgeExclusiveColor, exclusiveTip))
                     hoveredBadge = true;
             }
+            if (!record.IsApparel && record.IsUnique)
+            {
+                if (DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_Unique".Translate().ToString(), BadgeUniqueColor, "WCWT_Badge_UniqueTip".Translate().ToString()))
+                    hoveredBadge = true;
+            }
             if (record.IsSameMod && GearEvaluator.SupportsSameModFilter(selectedRace))
             {
-                string sameModTip = "WCWT_Badge_SameModTip".Translate(selectedRace.LabelCap).ToString();
+                string sameModTip = "WCWT_Badge_SameModTip".Translate(CompatibilityCache.GetDisplayName(selectedRace, includeHarTag: false)).ToString();
                 if (DrawBadge(ref bx, badgeAreaMax, rowRect.y, rowRect.height, "WCWT_Badge_SameMod".Translate().ToString(), BadgeSameModColor, sameModTip))
                     hoveredBadge = true;
             }
@@ -615,6 +628,10 @@ namespace WhoCanWearThat.UI
                     sb.AppendLine("WCWT_Row_Layers".Translate(record.LayersSummary).ToString());
                 if (!string.IsNullOrEmpty(record.BodyPartsSummary))
                     sb.AppendLine("WCWT_Row_BodyParts".Translate(record.BodyPartsSummary).ToString());
+            }
+            else if (record.IsUnique)
+            {
+                sb.AppendLine("WCWT_Badge_UniqueTip".Translate().ToString());
             }
 
             sb.AppendLine("WCWT_Report_Craftable".Translate((record.IsCraftable ? "WCWT_Yes" : "WCWT_No").Translate().ToString()).ToString());
@@ -736,6 +753,8 @@ namespace WhoCanWearThat.UI
                         continue;
                     if (weaponTypeFilter == WeaponTypeFilterOption.Melee && !rec.IsMelee)
                         continue;
+                    if (weaponTypeFilter == WeaponTypeFilterOption.Unique && !rec.IsUnique)
+                        continue;
                 }
 
                 if (filterUnknownMod)
@@ -795,9 +814,7 @@ namespace WhoCanWearThat.UI
             for (int i = 0; i < races.Count; i++)
             {
                 ThingDef race = races[i];
-                string label = race.LabelCap.ToString();
-                if (HarBridge.IsHarRace(race))
-                    label += " [HAR]";
+                string label = CompatibilityCache.GetDisplayName(race, includeHarTag: true);
 
                 options.Add(new FloatMenuOption(label, () =>
                 {
@@ -874,6 +891,12 @@ namespace WhoCanWearThat.UI
                 new FloatMenuOption("WCWT_WeaponType_Ranged".Translate().ToString(), () => { weaponTypeFilter = WeaponTypeFilterOption.Ranged; MarkDirty(); }),
                 new FloatMenuOption("WCWT_WeaponType_Melee".Translate().ToString(), () => { weaponTypeFilter = WeaponTypeFilterOption.Melee; MarkDirty(); }),
             };
+
+            if (CompatibilityCache.HasAnyUniqueWeapons)
+            {
+                options.Add(new FloatMenuOption("WCWT_WeaponType_Unique".Translate().ToString(), () => { weaponTypeFilter = WeaponTypeFilterOption.Unique; MarkDirty(); }));
+            }
+
             Find.WindowStack.Add(new FloatMenu(options));
         }
 
@@ -1005,6 +1028,7 @@ namespace WhoCanWearThat.UI
             {
                 case WeaponTypeFilterOption.Ranged: return "WCWT_WeaponType_Ranged".Translate().ToString();
                 case WeaponTypeFilterOption.Melee: return "WCWT_WeaponType_Melee".Translate().ToString();
+                case WeaponTypeFilterOption.Unique: return "WCWT_WeaponType_Unique".Translate().ToString();
                 default: return "WCWT_Filter_All".Translate().ToString();
             }
         }

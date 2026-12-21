@@ -40,6 +40,7 @@ namespace WhoCanWearThat.Core
         public TechLevel TechLevel;
         public bool IsRanged;
         public bool IsMelee;
+        public bool IsUnique;
         public List<ApparelLayerDef> Layers;
         public string LayersSummary;
         public string BodyPartsSummary;
@@ -65,10 +66,14 @@ namespace WhoCanWearThat.Core
         private static bool baseInitialized;
         private static List<ThingDef> humanlikeRaces;
         private static HashSet<ThingDef> humanlikeRaceSet;
+        private static HashSet<string> duplicateRaceLabels;
+        private static Dictionary<ThingDef, string> raceDisplayNames;
+        private static Dictionary<ThingDef, string> raceDisplayNamesWithHar;
         private static HashSet<ThingDef> craftableDefs;
         private static HashSet<ThingDef> turretGunDefs;
         private static List<ThingDef> allApparel;
         private static List<ThingDef> allWeapons;
+        private static bool hasAnyUniqueWeapons;
         private static HashSet<ThingDef> trackedGearSet;
 
         private static readonly Dictionary<ThingDef, ItemCompatibilityInfo> ItemCache =
@@ -88,6 +93,15 @@ namespace WhoCanWearThat.Core
             }
         }
 
+        public static bool HasAnyUniqueWeapons
+        {
+            get
+            {
+                EnsureBaseInitialized();
+                return hasAnyUniqueWeapons;
+            }
+        }
+
         public static bool IsValidHumanlikeRace(ThingDef def)
         {
             if (def == null)
@@ -95,6 +109,30 @@ namespace WhoCanWearThat.Core
 
             EnsureBaseInitialized();
             return humanlikeRaceSet.Contains(def);
+        }
+
+        public static string GetDisplayName(ThingDef raceDef, bool includeHarTag = false)
+        {
+            if (raceDef == null)
+                return string.Empty;
+
+            EnsureBaseInitialized();
+
+            Dictionary<ThingDef, string> cache = includeHarTag ? raceDisplayNamesWithHar : raceDisplayNames;
+            if (cache.TryGetValue(raceDef, out string cached))
+                return cached;
+
+            string baseLabel = GetBaseRaceLabel(raceDef);
+            bool isVanillaHuman = raceDef == ThingDefOf.Human;
+            string displayName = !isVanillaHuman && duplicateRaceLabels.Contains(baseLabel) && !string.IsNullOrEmpty(raceDef.defName)
+                ? baseLabel + " (" + raceDef.defName + ")"
+                : baseLabel;
+
+            if (includeHarTag && HarBridge.IsHarRace(raceDef))
+                displayName += " [HAR]";
+
+            cache[raceDef] = displayName;
+            return displayName;
         }
 
         public static bool IsTrackedGear(ThingDef def)
@@ -312,12 +350,18 @@ namespace WhoCanWearThat.Core
                 }
             }
 
+            bool isUnique = !isApparel && GearEvaluator.IsUniqueWeapon(item);
+            string uniqueSearchToken = isUnique
+                ? " unique " + "WCWT_Badge_Unique".Translate().ToString().ToLowerInvariant()
+                : string.Empty;
+
             string searchBlob = string.Concat(
                 labelLower, " ",
                 defNameLower, " ",
                 modNameLower, " ",
                 layersSummary.ToLowerInvariant(), " ",
-                bodyPartsSummary.ToLowerInvariant());
+                bodyPartsSummary.ToLowerInvariant(),
+                uniqueSearchToken);
 
             return new CatalogItemRecord
             {
@@ -338,6 +382,7 @@ namespace WhoCanWearThat.Core
                 TechLevel = item.techLevel,
                 IsRanged = !isApparel && item.IsRangedWeapon,
                 IsMelee = !isApparel && item.IsMeleeWeapon,
+                IsUnique = isUnique,
                 Layers = layers,
                 LayersSummary = layersSummary,
                 BodyPartsSummary = bodyPartsSummary,
@@ -388,6 +433,7 @@ namespace WhoCanWearThat.Core
             humanlikeRaces = new List<ThingDef>();
             allApparel = new List<ThingDef>();
             allWeapons = new List<ThingDef>();
+            hasAnyUniqueWeapons = false;
 
             for (int i = 0; i < allDefs.Count; i++)
             {
@@ -407,6 +453,8 @@ namespace WhoCanWearThat.Core
                 else if (GearEvaluator.IsTrackedWeapon(def, turretGunDefs, craftableDefs))
                 {
                     allWeapons.Add(def);
+                    if (!hasAnyUniqueWeapons && GearEvaluator.IsUniqueWeapon(def))
+                        hasAnyUniqueWeapons = true;
                 }
             }
 
@@ -424,6 +472,25 @@ namespace WhoCanWearThat.Core
             allWeapons.Sort(CompareByLabel);
 
             humanlikeRaceSet = new HashSet<ThingDef>(humanlikeRaces);
+
+            Dictionary<string, int> labelCounts = new Dictionary<string, int>(humanlikeRaces.Count, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < humanlikeRaces.Count; i++)
+            {
+                string label = GetBaseRaceLabel(humanlikeRaces[i]);
+                labelCounts.TryGetValue(label, out int count);
+                labelCounts[label] = count + 1;
+            }
+
+            duplicateRaceLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, int> kv in labelCounts)
+            {
+                if (kv.Value >= 2)
+                    duplicateRaceLabels.Add(kv.Key);
+            }
+
+            raceDisplayNames = new Dictionary<ThingDef, string>(humanlikeRaces.Count);
+            raceDisplayNamesWithHar = new Dictionary<ThingDef, string>(humanlikeRaces.Count);
+
             trackedGearSet = new HashSet<ThingDef>(allApparel.Count + allWeapons.Count);
             for (int i = 0; i < allApparel.Count; i++)
                 trackedGearSet.Add(allApparel[i]);
@@ -433,14 +500,27 @@ namespace WhoCanWearThat.Core
             baseInitialized = true;
         }
 
+        private static string GetBaseRaceLabel(ThingDef raceDef)
+        {
+            string label = raceDef.LabelCap.ToString();
+            return !string.IsNullOrEmpty(label) ? label : (raceDef.defName ?? string.Empty);
+        }
+
         private static int CompareByLabel(ThingDef a, ThingDef b)
         {
-            string la = a.LabelCap.ToString();
-            string lb = b.LabelCap.ToString();
+            string la = GetBaseRaceLabel(a);
+            string lb = GetBaseRaceLabel(b);
             int cmp = StringComparer.OrdinalIgnoreCase.Compare(la, lb);
             if (cmp != 0)
                 return cmp;
-            return StringComparer.OrdinalIgnoreCase.Compare(a.defName ?? string.Empty, b.defName ?? string.Empty);
+
+            string da = a.defName ?? string.Empty;
+            string db = b.defName ?? string.Empty;
+            cmp = StringComparer.OrdinalIgnoreCase.Compare(da, db);
+            if (cmp != 0)
+                return cmp;
+
+            return StringComparer.Ordinal.Compare(da, db);
         }
     }
 }

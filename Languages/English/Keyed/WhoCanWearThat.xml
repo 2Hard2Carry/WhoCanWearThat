@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
-  <!-- Race / Pawn InfoCard action bar -->
+  <!-- Race / Pawn InfoCard panel buttons -->
   <WCWT_Btn_CompatibleApparel>Compatible Apparel</WCWT_Btn_CompatibleApparel>
   <WCWT_Btn_CompatibleWeapons>Compatible Weapons</WCWT_Btn_CompatibleWeapons>
   <WCWT_Btn_CompatibleApparelCount>Compatible Apparel ({0})</WCWT_Btn_CompatibleApparelCount>
@@ -8,6 +8,14 @@
   <WCWT_Tip_CompatibleApparel>Open a searchable catalog of apparel that {0} can wear.</WCWT_Tip_CompatibleApparel>
   <WCWT_Tip_CompatibleWeapons>Open a searchable catalog of weapons that {0} can equip.</WCWT_Tip_CompatibleWeapons>
   <WCWT_Tip_PawnContext>Pre-filtered for {0}.</WCWT_Tip_PawnContext>
+
+  <!-- Item / Recipe InfoCard panel buttons -->
+  <WCWT_Btn_CompatibleRacesCount>Compatible Races ({0})</WCWT_Btn_CompatibleRacesCount>
+  <WCWT_Btn_IncompatibleRacesCount>Incompatible Races ({0})</WCWT_Btn_IncompatibleRacesCount>
+  <WCWT_Tip_CompatibleRaces>Open a searchable list of humanlike races compatible with {0}.</WCWT_Tip_CompatibleRaces>
+  <WCWT_Tip_IncompatibleRaces>Open a searchable list of humanlike races incompatible with {0}.</WCWT_Tip_IncompatibleRaces>
+  <WCWT_Tip_AllRacesCompatible>All humanlike races are compatible.</WCWT_Tip_AllRacesCompatible>
+  <WCWT_Tip_NoCompatibleRaces>No compatible races.</WCWT_Tip_NoCompatibleRaces>
 
   <!-- InfoCard StatDrawEntry -->
   <WCWT_Stat_WearableBy>Wearable by</WCWT_Stat_WearableBy>
@@ -21,9 +29,8 @@
   <WCWT_Report_HeaderWeapon>Shows which humanoid races and life stages can equip this weapon.</WCWT_Report_HeaderWeapon>
   <WCWT_Report_HarActive>HAR race restrictions: Detected (active)</WCWT_Report_HarActive>
   <WCWT_Report_HarInactive>HAR race restrictions: Not installed (all humanoid races assumed compatible)</WCWT_Report_HarInactive>
-  <WCWT_Report_CompatibleRaces>Compatible races ({0}):</WCWT_Report_CompatibleRaces>
-  <WCWT_Report_IncompatibleRaces>Restricted / incompatible races ({0}):</WCWT_Report_IncompatibleRaces>
-  <WCWT_Report_AndMore>...and {0} more</WCWT_Report_AndMore>
+  <WCWT_Report_CompatibleCount>Compatible races: {0} / {1}</WCWT_Report_CompatibleCount>
+  <WCWT_Report_IncompatibleCount>Incompatible races: {0}</WCWT_Report_IncompatibleCount>
   <WCWT_Report_LifeStages>Allowed life stages: {0}</WCWT_Report_LifeStages>
   <WCWT_Report_Gender>Gender restriction: {0}</WCWT_Report_Gender>
   <WCWT_Report_Craftable>Craftable: {0}</WCWT_Report_Craftable>
@@ -60,6 +67,7 @@
   <WCWT_Filter_Reset>Reset</WCWT_Filter_Reset>
   <WCWT_WeaponType_Ranged>Ranged</WCWT_WeaponType_Ranged>
   <WCWT_WeaponType_Melee>Melee</WCWT_WeaponType_Melee>
+  <WCWT_WeaponType_Unique>Unique</WCWT_WeaponType_Unique>
   <WCWT_GenderFilter_MaleUsable>Male-usable</WCWT_GenderFilter_MaleUsable>
   <WCWT_GenderFilter_FemaleUsable>Female-usable</WCWT_GenderFilter_FemaleUsable>
   <WCWT_GenderFilter_RestrictedOnly>Restricted only</WCWT_GenderFilter_RestrictedOnly>
@@ -70,6 +78,7 @@
   <WCWT_Sort_Mod>Mod</WCWT_Sort_Mod>
   <WCWT_Sort_ExclusiveFirst>Exclusive First</WCWT_Sort_ExclusiveFirst>
   <WCWT_Badge_Exclusive>Exclusive</WCWT_Badge_Exclusive>
+  <WCWT_Badge_Unique>Unique</WCWT_Badge_Unique>
   <WCWT_Badge_SameMod>Same Mod</WCWT_Badge_SameMod>
   <WCWT_Badge_Craftable>Craftable</WCWT_Badge_Craftable>
   <WCWT_Badge_Male>Male</WCWT_Badge_Male>
@@ -78,6 +87,7 @@
   <WCWT_Badge_FemaleTip>Restricted to female pawns.</WCWT_Badge_FemaleTip>
   <WCWT_Badge_ExclusiveTip>Race-restricted: Humans cannot use this item.</WCWT_Badge_ExclusiveTip>
   <WCWT_Badge_ExclusiveHumanTip>Exclusive to Humans: no other humanoid race can use this item.</WCWT_Badge_ExclusiveHumanTip>
+  <WCWT_Badge_UniqueTip>Unique weapon</WCWT_Badge_UniqueTip>
   <WCWT_Badge_SameModTip>Added by the same mod as {0}.</WCWT_Badge_SameModTip>
   <WCWT_Badge_CraftableTip>Can be crafted via a recipe or workbench.</WCWT_Badge_CraftableTip>
   <WCWT_Status_Showing>Showing {0} / {1}</WCWT_Status_Showing>
@@ -93,4 +103,20 @@
   <WCWT_Row_SourceMod>Mod: {0}</WCWT_Row_SourceMod>
   <WCWT_Row_DefName>DefName: {0}</WCWT_Row_DefName>
   <WCWT_Row_ClickHint>Click row or (i) button to open InfoCard.</WCWT_Row_ClickHint>
+
+  <!-- Race compatibility modal window -->
+  <WCWT_RaceWindow_TabCompatible>Compatible ({0})</WCWT_RaceWindow_TabCompatible>
+  <WCWT_RaceWindow_TabIncompatible>Incompatible ({0})</WCWT_RaceWindow_TabIncompatible>
+  <WCWT_RaceWindow_TabAll>All ({0})</WCWT_RaceWindow_TabAll>
+  <WCWT_RaceWindow_InColonyOnly>In Colony Only</WCWT_RaceWindow_InColonyOnly>
+  <WCWT_RaceWindow_InColonyOnlyTip>Show only races currently present among your colony's colonists.</WCWT_RaceWindow_InColonyOnlyTip>
+  <WCWT_RaceWindow_Empty>No races match the current filters.</WCWT_RaceWindow_Empty>
+  <WCWT_Badge_Har>HAR</WCWT_Badge_Har>
+  <WCWT_Badge_HarTip>Humanoid Alien Races (HAR) race.</WCWT_Badge_HarTip>
+  <WCWT_Badge_Compatible>Compatible</WCWT_Badge_Compatible>
+  <WCWT_Badge_Incompatible>Incompatible</WCWT_Badge_Incompatible>
+  <WCWT_Btn_RaceGear>Gear</WCWT_Btn_RaceGear>
+  <WCWT_Tip_RaceGear>Open compatible gear catalog for {0}.</WCWT_Tip_RaceGear>
+  <WCWT_RaceRow_Status>Status: {0}</WCWT_RaceRow_Status>
+  <WCWT_RaceRow_ClickHint>Click row to open race InfoCard.</WCWT_RaceRow_ClickHint>
 </LanguageData>

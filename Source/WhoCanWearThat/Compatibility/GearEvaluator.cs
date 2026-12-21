@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RimWorld;
 using Verse;
@@ -17,6 +18,51 @@ namespace WhoCanWearThat.Compatibility
             return def != null && def.IsApparel && def.apparel != null;
         }
 
+        public static bool IsUniqueWeapon(ThingDef def)
+        {
+            if (def == null || !def.IsWeapon)
+                return false;
+
+            if (def.comps != null)
+            {
+                for (int i = 0; i < def.comps.Count; i++)
+                {
+                    CompProperties cp = def.comps[i];
+                    if (cp == null)
+                        continue;
+
+                    if (cp.compClass != null && IsUniqueWeaponCompType(cp.compClass))
+                        return true;
+
+                    if (string.Equals(cp.GetType().Name, "CompProperties_UniqueWeapon", StringComparison.Ordinal))
+                        return true;
+                }
+            }
+
+            if (def.thingCategories != null)
+            {
+                for (int i = 0; i < def.thingCategories.Count; i++)
+                {
+                    ThingCategoryDef cat = def.thingCategories[i];
+                    if (cat != null && string.Equals(cat.defName, "WeaponsUnique", StringComparison.Ordinal))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsUniqueWeaponCompType(Type compType)
+        {
+            for (Type t = compType; t != null && t != typeof(ThingComp) && t != typeof(object); t = t.BaseType)
+            {
+                if (string.Equals(t.Name, "CompUniqueWeapon", StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
+
         public static bool IsTrackedWeapon(ThingDef def, HashSet<ThingDef> turretGunDefs, HashSet<ThingDef> craftableDefs)
         {
             if (def == null || !def.IsWeapon)
@@ -25,15 +71,19 @@ namespace WhoCanWearThat.Compatibility
             if (def.equipmentType != EquipmentType.Primary)
                 return false;
 
-            if (!def.HasComp(typeof(CompEquippable)))
+            if (def.comps == null || !def.HasComp<CompEquippable>())
                 return false;
 
-            // Exclude non-equippable building/turret guns unless explicitly craftable.
-            if (turretGunDefs != null && turretGunDefs.Contains(def))
-            {
-                if (craftableDefs == null || !craftableDefs.Contains(def))
-                    return false;
-            }
+            bool isUnique = IsUniqueWeapon(def);
+            bool isCraftable = craftableDefs != null && craftableDefs.Contains(def);
+
+            // Exclude non-obtainable destroyOnDrop weapons (mech/drone/turret-only) unless craftable or unique.
+            if (def.destroyOnDrop && !isCraftable && !isUnique)
+                return false;
+
+            // Exclude non-equippable building/turret guns unless explicitly craftable or unique.
+            if (turretGunDefs != null && turretGunDefs.Contains(def) && !isCraftable && !isUnique)
+                return false;
 
             return true;
         }

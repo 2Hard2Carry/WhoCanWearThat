@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 using HarmonyLib;
 using RimWorld;
@@ -10,14 +11,27 @@ using WhoCanWearThat.Core;
 namespace WhoCanWearThat.Patches
 {
     /// <summary>
-    /// Adds a "Wearable by" / "Equippable by" StatDrawEntry with clickable race hyperlinks
-    /// to apparel and weapon InfoCards.
+    /// Adds a concise "Wearable by" / "Equippable by" StatDrawEntry to apparel and weapon InfoCards.
+    /// Detailed race browsing is provided via the panel buttons opening Window_RaceCompatibility.
     /// </summary>
     [HarmonyPatch(typeof(ThingDef), nameof(ThingDef.SpecialDisplayStats))]
     public static class Patch_ThingDef_DisplayStats
     {
         private const int DisplayPriority = 4500;
-        private const int MaxListedIncompatibleRaces = 25;
+
+        private static readonly ConditionalWeakTable<StatDrawEntry, ThingDef> EntryItemMap =
+            new ConditionalWeakTable<StatDrawEntry, ThingDef>();
+
+        public static bool TryGetItemForEntry(StatDrawEntry entry, out ThingDef item)
+        {
+            if (entry == null)
+            {
+                item = null;
+                return false;
+            }
+
+            return EntryItemMap.TryGetValue(entry, out item);
+        }
 
         public static IEnumerable<StatDrawEntry> Postfix(IEnumerable<StatDrawEntry> values, ThingDef __instance)
         {
@@ -71,19 +85,18 @@ namespace WhoCanWearThat.Patches
 
             string valueString = BuildValueString(info);
             string reportText = BuildReportText(info);
-            IEnumerable<Dialog_InfoCard.Hyperlink> hyperlinks =
-                info.CompatibleRaces.Count > 0
-                    ? Dialog_InfoCard.DefsToHyperlinks(info.CompatibleRaces)
-                    : null;
 
-            return new StatDrawEntry(
+            StatDrawEntry entry = new StatDrawEntry(
                 category,
                 label,
                 valueString,
                 reportText,
                 DisplayPriority,
                 null,
-                hyperlinks);
+                null);
+
+            EntryItemMap.AddOrUpdate(entry, item);
+            return entry;
         }
 
         private static string BuildValueString(ItemCompatibilityInfo info)
@@ -108,7 +121,7 @@ namespace WhoCanWearThat.Patches
             {
                 List<string> names = new List<string>(compatCount);
                 for (int i = 0; i < compatCount; i++)
-                    names.Add(info.CompatibleRaces[i].LabelCap.ToString());
+                    names.Add(CompatibilityCache.GetDisplayName(info.CompatibleRaces[i], includeHarTag: false));
                 raceSummary = string.Join(", ", names);
             }
             else
@@ -151,7 +164,7 @@ namespace WhoCanWearThat.Patches
             sb.AppendLine((HarBridge.IsHarActive ? "WCWT_Report_HarActive" : "WCWT_Report_HarInactive").Translate().ToString());
             sb.AppendLine("WCWT_Report_LifeStages".Translate(GearEvaluator.FormatStagesLabel(info.SupportedStages)).ToString());
 
-            if (info.IsApparel)
+            if (info.RequiredGender != Gender.None)
             {
                 sb.AppendLine("WCWT_Report_Gender".Translate(GearEvaluator.FormatGenderLabel(info.RequiredGender)).ToString());
             }
@@ -160,35 +173,9 @@ namespace WhoCanWearThat.Patches
             sb.AppendLine("WCWT_Report_Craftable".Translate(craftableVal).ToString());
             sb.AppendLine();
 
-            sb.AppendLine("WCWT_Report_CompatibleRaces".Translate(info.CompatibleRaces.Count).ToString());
-            if (info.CompatibleRaces.Count == 0)
-            {
-                sb.AppendLine("  - " + "WCWT_Val_None".Translate().ToString());
-            }
-            else
-            {
-                for (int i = 0; i < info.CompatibleRaces.Count; i++)
-                {
-                    sb.AppendLine("  - " + info.CompatibleRaces[i].LabelCap.ToString());
-                }
-            }
-
-            if (info.IncompatibleRaces.Count > 0)
-            {
-                sb.AppendLine();
-                sb.AppendLine("WCWT_Report_IncompatibleRaces".Translate(info.IncompatibleRaces.Count).ToString());
-                int showCount = Math.Min(info.IncompatibleRaces.Count, MaxListedIncompatibleRaces);
-                for (int i = 0; i < showCount; i++)
-                {
-                    sb.AppendLine("  - " + info.IncompatibleRaces[i].LabelCap.ToString());
-                }
-
-                int remaining = info.IncompatibleRaces.Count - showCount;
-                if (remaining > 0)
-                {
-                    sb.AppendLine("  " + "WCWT_Report_AndMore".Translate(remaining).ToString());
-                }
-            }
+            int totalRaces = info.CompatibleRaces.Count + info.IncompatibleRaces.Count;
+            sb.AppendLine("WCWT_Report_CompatibleCount".Translate(info.CompatibleRaces.Count, totalRaces).ToString());
+            sb.AppendLine("WCWT_Report_IncompatibleCount".Translate(info.IncompatibleRaces.Count).ToString());
 
             return sb.ToString().TrimEnd();
         }

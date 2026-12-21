@@ -26,20 +26,29 @@ namespace WhoCanWearThat.Patches
             if (__instance == null)
                 yield break;
 
-            ThingDef produced = __instance.ProducedThingDef;
-            if (produced == null && __instance.products != null && __instance.products.Count == 1)
-            {
-                ThingDefCountClass product = __instance.products[0];
-                if (product != null)
-                    produced = product.thingDef;
-            }
-
+            ThingDef produced = ResolveProducedGear(__instance);
             if (produced == null)
                 yield break;
 
             StatDrawEntry compatEntry = Patch_ThingDef_DisplayStats.TryBuildEntrySafe(produced);
             if (compatEntry != null)
                 yield return compatEntry;
+        }
+
+        public static ThingDef ResolveProducedGear(RecipeDef recipe)
+        {
+            if (recipe == null)
+                return null;
+
+            ThingDef produced = recipe.ProducedThingDef;
+            if (produced == null && recipe.products != null && recipe.products.Count == 1)
+            {
+                ThingDefCountClass product = recipe.products[0];
+                if (product != null)
+                    produced = product.thingDef;
+            }
+
+            return produced;
         }
     }
 }
